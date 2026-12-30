@@ -12,7 +12,7 @@
 
     <!-- directBootAware: after a reboot it must ring even before the first unlock -->
     <application
-        android:label="Remédio"
+        android:label="DingDose"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/App"
         android:allowBackup="false"

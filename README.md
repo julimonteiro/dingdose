@@ -1,4 +1,4 @@
-# Remédio
+# DingDose
 
 Alarme chato para as doses das 09h30 e 21h30.
 

@@ -36,7 +36,7 @@ final class DoseRing extends View {
 
         paint.setStrokeWidth(5);
         paint.setShader(null);
-        paint.setColor(getContext().getColor(R.color.surface));
+        paint.setColor(getContext().getColor(R.color.card_track));
         canvas.drawCircle(50, 50, 46, paint);
         paint.setColor(0xFFFFFFFF);
         paint.setShader(Brand.across(20, 0, 80, 100));
@@ -60,7 +60,7 @@ final class DoseRing extends View {
 
         // the face lives in the upper half
         paint.setShader(null);
-        paint.setColor(getContext().getColor(R.color.ink));
+        paint.setColor(getContext().getColor(R.color.card_ink));
         paint.setStrokeWidth(2.6f);
         boolean blink = moving && !angry && SystemClock.uptimeMillis() % 4000 < 130;
         if (mood == Schedule.Mood.HAPPY) {

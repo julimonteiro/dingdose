@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -16,14 +17,20 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
+/** Laid out like a messaging app: header, feature card, segmented tabs, rows, floating bottom bar. */
 public class MainActivity extends Activity {
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH'h'mm");
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -33,45 +40,34 @@ public class MainActivity extends Activity {
             handler.postDelayed(this, 1000);
         }
     };
-    private TextView label, time, countdown, detail;
+
+    private LinearLayout today, past, warnings, todayRows, pastRows;
+    private TextView label, time, countdown, phrase, badge;
+    private TextView[] segments, tabs;
     private DoseRing ring;
-    private WeekDots week;
     private HoldButton button;
-    private LinearLayout checks, history;
-    private String shownHistory;
+    private WeekDots week;
+    private int tab, segment;
+    private String shown = "";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(24), dp(32), dp(24), dp(24));
+        LinearLayout root = column();
+        root.setFitsSystemWindows(true);
+        root.addView(header(), spaced(-2, 12));
 
-        label = text(page, 18, R.color.muted);
-        ring = new DoseRing(this);
-        page.addView(ring, spaced(dp(260), 16));
-        time = text(page, 56, R.color.ink);
-        time.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        countdown = text(page, 18, R.color.ink);
-        detail = text(page, 14, R.color.muted);
-        week = new WeekDots(this);
-        page.addView(week, spaced(dp(72), 20));
-
-        button = new HoldButton(this);
-        button.onHeld(this::held);
-        page.addView(button, spaced(dp(88), 20));
-
-        checks = new LinearLayout(this);
-        checks.setOrientation(LinearLayout.VERTICAL);
-        page.addView(checks, spaced(-2, 32));
-
-        history = new LinearLayout(this);
-        history.setOrientation(LinearLayout.VERTICAL);
-        page.addView(history, spaced(-2, 32));
-
+        LinearLayout page = column();
+        page.setPadding(dp(16), 0, dp(16), dp(16));
+        page.addView(today = column());
+        page.addView(past = column());
+        buildToday();
+        buildPast();
         ScrollView scroll = new ScrollView(this);
-        scroll.setFitsSystemWindows(true);
         scroll.addView(page);
-        setContentView(scroll);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(bottomBar(), spaced(-2, 4));
+        setContentView(root);
+        select(0);
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -82,7 +78,9 @@ public class MainActivity extends Activity {
         super.onResume();
         RingService.restore(this);
         Alarms.schedule(this);
-        listChecks();
+        if (Alarms.pending(this) != null) select(0);
+        listWarnings();
+        shown = "";
         tick.run();
     }
 
@@ -90,6 +88,115 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(tick);
         super.onPause();
     }
+
+    // ---- building blocks ----
+
+    private View header() {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), 0, dp(16), 0);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        LinearLayout names = column();
+        names.setPadding(dp(12), 0, 0, 0);
+        text(names, "DingDose", 22, R.color.ink, true);
+        text(names, "todos os dias · 09h30 e 21h30", 13, R.color.muted, false);
+        row.addView(names);
+        return row;
+    }
+
+    private void buildToday() {
+        warnings = column();
+        today.addView(warnings);
+
+        // the pale card with the illustration on the right
+        LinearLayout card = column();
+        card.setPadding(dp(20), dp(18), dp(20), dp(20));
+        card.setBackground(paleCard());
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout words = column();
+        label = text(words, "", 15, R.color.card_ink, true);
+        time = text(words, "", 46, R.color.card_ink, true);
+        countdown = text(words, "", 15, R.color.card_muted, false);
+        phrase = text(words, "", 13, R.color.card_muted, false);
+        top.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        ring = new DoseRing(this);
+        top.addView(ring, new LinearLayout.LayoutParams(dp(136), dp(136)));
+        card.addView(top);
+        button = new HoldButton(this);
+        button.onHeld(this::held);
+        card.addView(button, spaced(dp(60), 14));
+        today.addView(card, spaced(-2, 16));
+
+        LinearLayout weekCard = column();
+        weekCard.setPadding(dp(12), dp(14), dp(12), dp(10));
+        weekCard.setBackground(round(R.color.surface, 20));
+        week = new WeekDots(this);
+        weekCard.addView(week, new LinearLayout.LayoutParams(-1, dp(72)));
+        today.addView(weekCard, spaced(-2, 12));
+
+        today.addView(todayRows = column(), spaced(-2, 8));
+    }
+
+    private void buildPast() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setPadding(dp(4), dp(4), dp(4), dp(4));
+        bar.setBackground(round(R.color.surface, 26));
+        segments = new TextView[]{chip("Todas"), chip("Tomadas"), chip("Não tomadas")};
+        for (int i = 0; i < segments.length; i++) {
+            int index = i;
+            segments[i].setOnClickListener(v -> {
+                segment = index;
+                shown = "";
+                refresh();
+            });
+            bar.addView(segments[i], new LinearLayout.LayoutParams(0, dp(44), i == 2 ? 1.4f : 1));
+        }
+        past.addView(bar, spaced(-2, 16));
+        past.addView(pastRows = column(), spaced(-2, 8));
+    }
+
+    private View bottomBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setPadding(dp(6), dp(6), dp(6), dp(6));
+        bar.setBackground(round(R.color.surface, 40));
+        tabs = new TextView[]{navItem("Hoje", R.drawable.ic_pill), navItem("Histórico", R.drawable.ic_list)};
+        for (int i = 0; i < tabs.length; i++) {
+            int index = i;
+            tabs[i].setOnClickListener(v -> select(index));
+            FrameLayout slot = new FrameLayout(this);
+            slot.addView(tabs[i], new FrameLayout.LayoutParams(-1, -1));
+            if (i == 0) {
+                badge = badge("1");
+                FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                corner.leftMargin = dp(32);
+                slot.addView(badge, corner);
+            }
+            bar.addView(slot, new LinearLayout.LayoutParams(0, dp(60), 1));
+        }
+        LinearLayout frame = column();
+        frame.setPadding(dp(32), 0, dp(32), dp(8));
+        frame.addView(bar);
+        return frame;
+    }
+
+    private void select(int index) {
+        tab = index;
+        today.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        past.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setBackground(i == tab ? round(R.color.bg, 32) : null);
+            int color = getColor(i == tab ? R.color.accent : R.color.muted);
+            tabs[i].setTextColor(color);
+            tabs[i].getCompoundDrawables()[1].setTint(color);
+            tabs[i].setSelected(i == tab);
+        }
+        shown = "";
+    }
+
+    // ---- state ----
 
     private void held() {
         Alarms.confirm(this);
@@ -107,74 +214,140 @@ public class MainActivity extends Activity {
         setTurnScreenOn(due != null || RingService.ringing);
 
         label.setText(due != null ? "TOME O REMÉDIO" : "Próxima dose " + day(next.toLocalDate()));
+        label.setTextColor(getColor(due != null ? R.color.card_alert : R.color.card_ink));
         time.setText((due != null ? due : next).format(HOUR));
-        button.setText(due != null ? "Segure: já tomei" : "Segure: já tomei a próxima");
-        button.setVisibility(dose != null ? View.VISIBLE : View.GONE);
-        label.setTextColor(getColor(due != null ? R.color.alert : R.color.muted));
-
-        LocalDateTime lastTook = Alarms.tookAt(this, confirmed);
-        Schedule.Mood mood = Schedule.mood(now, confirmed, lastTook);
-        ring.show(Schedule.progress(now, confirmed), mood);
-
         long minutes = Math.abs(Duration.between(now, due != null ? due : next).toMinutes());
         String span = minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "min" : minutes + " min";
         countdown.setText(due != null ? "atrasada há " + span : "em " + span);
 
-        String info = mood == Schedule.Mood.HAPPY ? "Boa! Dose registrada."
-                : mood == Schedule.Mood.ANNOYED ? "Ei. O remédio."
-                : mood == Schedule.Mood.FURIOUS ? "SÉRIO? Toma logo."
-                : "Todos os dias às 09h30 e 21h30";
+        Schedule.Mood mood = Schedule.mood(now, confirmed, Alarms.tookAt(this, confirmed));
+        ring.show(Schedule.progress(now, confirmed), mood);
         LocalDateTime missed = due == null ? null : Schedule.missed(now, confirmed);
-        if (missed != null && missed.isAfter(Alarms.since(this)))
-            info = "A dose das " + missed.format(HOUR) + " também ficou sem confirmação. "
-                    + "Não dobre a dose sem orientação médica.";
-        detail.setText(info);
-        listHistory(now, confirmed, due);
+        boolean both = missed != null && missed.isAfter(Alarms.since(this));
+        phrase.setText(both ? "A das " + missed.format(HOUR) + " ficou sem confirmação. Não dobre a dose sem orientação médica."
+                : mood == Schedule.Mood.HAPPY ? "Boa! Dose registrada."
+                : mood == Schedule.Mood.ANNOYED ? "Ei. O remédio."
+                : mood == Schedule.Mood.FURIOUS ? "SÉRIO? Toma logo." : "Fico de olho.");
+
+        button.setText(due != null ? "Segure: já tomei" : "Segure: já tomei a próxima");
+        button.setVisibility(dose != null ? View.VISIBLE : View.GONE);
+        badge.setVisibility(due != null ? View.VISIBLE : View.GONE);
         week.show(this, now, due);
+        listDoses(now, confirmed, due);
     }
 
-    /** The last two weeks of doses: taken (and when), not confirmed, or still waiting. */
-    private void listHistory(LocalDateTime now, LocalDateTime confirmed, LocalDateTime due) {
-        StringBuilder rows = new StringBuilder();
-        for (LocalDateTime slot : Schedule.history(now, Alarms.since(this), confirmed, 28)) {
-            LocalDateTime took = Alarms.tookAt(this, slot);
-            rows.append(day(slot.toLocalDate())).append(' ').append(slot.format(HOUR)).append("  ·  ")
-                    .append(took != null ? "✓ tomei às " + took.format(HOUR)
-                            : slot.equals(due) ? "aguardando" : "✗ não confirmei")
-                    .append('\n');
+    /** Rows are rebuilt only when something in them changes. */
+    private void listDoses(LocalDateTime now, LocalDateTime confirmed, LocalDateTime due) {
+        List<LocalDateTime> history = Schedule.history(now, Alarms.since(this), confirmed, 28);
+        List<LocalDateTime> missed = new ArrayList<>(), taken = new ArrayList<>();
+        for (LocalDateTime slot : history)
+            if (Alarms.tookAt(this, slot) != null) taken.add(slot);
+            else if (!slot.equals(due)) missed.add(slot);
+        String key = segment + "|" + now.toLocalDate() + "|" + due + "|" + history + taken;
+        if (key.equals(shown)) return;
+        shown = key;
+
+        todayRows.removeAllViews();
+        for (LocalTime at : Schedule.TIMES) row(todayRows, now.toLocalDate().atTime(at), now, due);
+
+        segments[2].setText(missed.isEmpty() ? "Não tomadas" : "Não tomadas " + missed.size());
+        for (int i = 0; i < segments.length; i++) {
+            segments[i].setBackground(i == segment ? round(R.color.bg, 22) : null);
+            segments[i].setTextColor(getColor(i == segment ? R.color.ink : R.color.muted));
         }
-        String all = rows.toString().trim();
-        if (all.equals(shownHistory)) return;
-        shownHistory = all;
-        history.removeAllViews();
-        text(history, 18, R.color.ink).setText("Histórico");
-        for (String row : all.isEmpty() ? new String[]{"Ainda sem registros"} : all.split("\n"))
-            text(history, 16, row.contains("✗") ? R.color.alert : R.color.muted).setText(row);
+        pastRows.removeAllViews();
+        List<LocalDateTime> list = segment == 0 ? history : segment == 1 ? taken : missed;
+        for (LocalDateTime slot : list) row(pastRows, slot, now, due);
+        if (list.isEmpty()) {
+            TextView empty = text(pastRows, "Nada por aqui ainda", 15, R.color.muted, false);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, dp(40), 0, 0);
+        }
     }
 
-    /** Only what is still missing for the alarm to be reliable. */
-    private void listChecks() {
-        checks.removeAllViews();
+    private void row(LinearLayout list, LocalDateTime slot, LocalDateTime now, LocalDateTime due) {
+        boolean morning = slot.getHour() < 12, waiting = slot.equals(due);
+        LocalDateTime took = Alarms.tookAt(this, slot);
+        boolean missed = took == null && !waiting && slot.isAfter(Alarms.since(this)) && !slot.isAfter(now);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(10), dp(4), dp(10));
+        FrameLayout avatar = new FrameLayout(this);
+        TextView tile = new TextView(this);
+        tile.setText(slot.getHour() + "h");
+        tile.setTextSize(17);
+        tile.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        tile.setTextColor(0xFFFFFFFF);
+        tile.setGravity(Gravity.CENTER);
+        tile.setBackground(round(morning ? R.color.morning : R.color.night, 16));
+        avatar.addView(tile, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.BOTTOM | Gravity.START));
+        if (waiting) avatar.addView(badge("1"), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP | Gravity.END));
+        row.addView(avatar, new LinearLayout.LayoutParams(dp(58), dp(58)));
+
+        LinearLayout words = column();
+        words.setPadding(dp(12), 0, dp(8), 0);
+        text(words, morning ? "Dose da manhã" : "Dose da noite", 17, R.color.ink, false);
+        String status = took != null ? "✓ tomei às " + took.format(HOUR)
+                : waiting ? "aguardando você" : missed ? "✗ não confirmei"
+                : slot.isAfter(now) ? "ainda não é hora" : "sem registro";
+        text(words, status, 14, missed || waiting ? R.color.alert : R.color.muted, false);
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView date = new TextView(this);
+        date.setText(day(slot.toLocalDate()));
+        date.setTextSize(13);
+        date.setTextColor(getColor(R.color.muted));
+        row.addView(date);
+        list.addView(row);
+    }
+
+    /** One banner for whatever is still missing for the alarm to be reliable. */
+    private void listWarnings() {
         Uri me = Uri.fromParts("package", getPackageName(), null);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (!nm.areNotificationsEnabled())
-            check("Liberar notificações", new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        List<String> names = new ArrayList<>();
+        List<Intent> fixes = new ArrayList<>();
+        if (!nm.areNotificationsEnabled()) {
+            names.add("liberar notificações");
+            fixes.add(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-        if (!nm.isNotificationPolicyAccessGranted())
-            check("Tocar no Não Perturbe", new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
-        if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
-            check("Tirar a restrição de bateria", new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
-        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
-            check("Permitir alarme em tela cheia", new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me));
-        if (!getPackageManager().isAutoRevokeWhitelisted())
-            check("Desligar “pausar app se não usado”", new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+        }
+        if (!nm.isNotificationPolicyAccessGranted()) {
+            names.add("tocar no Não Perturbe");
+            fixes.add(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        }
+        if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
+            names.add("tirar a restrição de bateria");
+            fixes.add(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
+        }
+        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
+            names.add("permitir alarme em tela cheia");
+            fixes.add(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me));
+        }
+        if (!getPackageManager().isAutoRevokeWhitelisted()) {
+            names.add("desligar “pausar app se não usado”");
+            fixes.add(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+        }
+
+        warnings.removeAllViews();
+        if (names.isEmpty()) return;
+        LinearLayout card = column();
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        card.setBackground(paleCard());
+        text(card, "O alarme pode falhar", 19, R.color.card_ink, true);
+        text(card, "Falta " + String.join(", ", names) + ".", 14, R.color.card_muted, false);
+        TextView fix = chip("Liberar agora");
+        fix.setTextColor(0xFFFFFFFF);
+        fix.setBackground(round(R.color.accent, 12));
+        fix.setPadding(dp(20), 0, dp(20), 0);
+        fix.setOnClickListener(v -> startActivity(fixes.get(0)));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, dp(48));
+        place.topMargin = dp(12);
+        card.addView(fix, place);
+        warnings.addView(card, spaced(-2, 16));
     }
 
-    private void check(String name, Intent fix) {
-        TextView row = pill("⚠  " + name);
-        row.setOnClickListener(v -> startActivity(fix));
-        checks.addView(row, spaced(-2, 8));
-    }
+    // ---- small helpers ----
 
     private static String day(LocalDate date) {
         long diff = date.toEpochDay() - LocalDate.now().toEpochDay();
@@ -182,28 +355,60 @@ public class MainActivity extends Activity {
                 : date.format(DateTimeFormatter.ofPattern("dd/MM"));
     }
 
-    private TextView text(LinearLayout parent, int size, int color) {
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private TextView text(LinearLayout parent, String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
+        t.setText(value);
         t.setTextSize(size);
         t.setTextColor(getColor(color));
-        t.setGravity(Gravity.CENTER);
-        parent.addView(t, spaced(-2, 4));
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        parent.addView(t);
         return t;
     }
 
-    private TextView pill(String name) {
+    private TextView chip(String value) {
         TextView t = new TextView(this);
-        t.setText(name);
-        t.setTextSize(16);
-        t.setTextColor(getColor(R.color.ink));
+        t.setText(value);
+        t.setTextSize(14);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(dp(56));
-        t.setPadding(dp(20), dp(12), dp(20), dp(12));
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(getColor(R.color.surface));
-        shape.setCornerRadius(dp(28));
-        t.setBackground(shape);
         return t;
+    }
+
+    private TextView navItem(String name, int icon) {
+        TextView t = chip(name);
+        t.setTextSize(12);
+        Drawable d = getDrawable(icon).mutate();
+        d.setBounds(0, 0, dp(24), dp(24));
+        t.setCompoundDrawables(null, d, null, null);
+        t.setPadding(0, dp(8), 0, 0);
+        return t;
+    }
+
+    private TextView badge(String value) {
+        TextView t = chip(value);
+        t.setTextSize(11);
+        t.setTextColor(0xFFFFFFFF);
+        t.setBackground(round(R.color.badge, 10));
+        return t;
+    }
+
+    private GradientDrawable round(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(getColor(color));
+        shape.setCornerRadius(dp(radius));
+        return shape;
+    }
+
+    private GradientDrawable paleCard() {
+        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFDCE4F0, 0xFFC3D0E8});
+        shape.setCornerRadius(dp(22));
+        return shape;
     }
 
     private LinearLayout.LayoutParams spaced(int height, int top) {

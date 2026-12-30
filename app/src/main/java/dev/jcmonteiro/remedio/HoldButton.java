@@ -15,7 +15,6 @@ import android.widget.TextView;
 /** A pill that only acts after being held for two seconds, so a dose is not confirmed by accident. */
 final class HoldButton extends TextView {
     private final Paint fill = new Paint();
-    private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ValueAnimator hold = ValueAnimator.ofFloat(0, 1).setDuration(2000);
     private float progress;
     private Runnable action = () -> { };
@@ -23,15 +22,14 @@ final class HoldButton extends TextView {
     HoldButton(Context c) {
         super(c);
         setGravity(Gravity.CENTER);
-        setTextSize(20);
-        setTextColor(c.getColor(R.color.ink));
-        fill.setAlpha(120);
-        outline.setStyle(Paint.Style.STROKE);
-        outline.setStrokeWidth(3 * getResources().getDisplayMetrics().density);
+        setTextSize(17);
+        setTextColor(0xFFFFFFFF);
+        setBackgroundColor(c.getColor(R.color.accent));
+        fill.setColor(0x66FFFFFF);
         setClipToOutline(true);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getHeight() / 2f);
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 14 * getResources().getDisplayMetrics().density);
             }
         });
         setClickable(true);
@@ -75,16 +73,8 @@ final class HoldButton extends TextView {
         return true;
     }
 
-    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        fill.setShader(Brand.across(0, 0, w, 0));
-        fill.setAlpha(120);
-        outline.setShader(Brand.across(0, 0, w, 0));
-    }
-
     @Override protected void onDraw(Canvas canvas) {
         canvas.drawRect(0, 0, getWidth() * progress, getHeight(), fill);
-        float inset = outline.getStrokeWidth() / 2, radius = getHeight() / 2f;
-        canvas.drawRoundRect(inset, inset, getWidth() - inset, getHeight() - inset, radius, radius, outline);
         super.onDraw(canvas);
     }
 }

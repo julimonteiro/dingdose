@@ -51,7 +51,7 @@ final class WeekDots extends View {
                 int s = state[i][j];
                 paint.setStyle(s == TAKEN || s == MISSED ? Paint.Style.FILL : Paint.Style.STROKE);
                 paint.setStrokeWidth(radius * 0.35f);
-                paint.setColor(getContext().getColor(s == MISSED ? R.color.alert : R.color.surface));
+                paint.setColor(getContext().getColor(s == MISSED ? R.color.alert : R.color.faint));
                 if (s == TAKEN || s == WAITING) paint.setShader(Brand.across(0, 0, getWidth(), 0));
                 canvas.drawCircle(x, y, radius, paint);
                 paint.setShader(null);

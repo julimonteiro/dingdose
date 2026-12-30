@@ -7,8 +7,8 @@ android {
         applicationId 'dev.jcmonteiro.remedio'
         minSdk 31
         targetSdk 34
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '1.6'
     }
     lint { checkReleaseBuilds false } // lint artifacts are not in the offline cache
     // personal sideloaded app: the release build is signed with this Mac's debug key

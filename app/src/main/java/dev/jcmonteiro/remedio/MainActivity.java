@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         // the pale card with the illustration on the right
         LinearLayout card = column();
         card.setPadding(dp(20), dp(18), dp(20), dp(20));
-        card.setBackground(paleCard());
+        card.setBackground(featureCard());
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout words = column();
@@ -278,7 +278,7 @@ public class MainActivity extends Activity {
         tile.setText(slot.getHour() + "h");
         tile.setTextSize(17);
         tile.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        tile.setTextColor(0xFFFFFFFF);
+        tile.setTextColor(getColor(R.color.navy));
         tile.setGravity(Gravity.CENTER);
         tile.setBackground(round(morning ? R.color.morning : R.color.night, 16));
         avatar.addView(tile, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.BOTTOM | Gravity.START));
@@ -333,11 +333,11 @@ public class MainActivity extends Activity {
         if (names.isEmpty()) return;
         LinearLayout card = column();
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
-        card.setBackground(paleCard());
+        card.setBackground(featureCard());
         text(card, "O alarme pode falhar", 19, R.color.card_ink, true);
         text(card, "Falta " + String.join(", ", names) + ".", 14, R.color.card_muted, false);
         TextView fix = chip("Liberar agora");
-        fix.setTextColor(0xFFFFFFFF);
+        fix.setTextColor(getColor(R.color.on_accent));
         fix.setBackground(round(R.color.accent, 12));
         fix.setPadding(dp(20), 0, dp(20), 0);
         fix.setOnClickListener(v -> startActivity(fixes.get(0)));
@@ -392,7 +392,7 @@ public class MainActivity extends Activity {
     private TextView badge(String value) {
         TextView t = chip(value);
         t.setTextSize(11);
-        t.setTextColor(0xFFFFFFFF);
+        t.setTextColor(getColor(R.color.navy));
         t.setBackground(round(R.color.badge, 10));
         return t;
     }
@@ -404,9 +404,9 @@ public class MainActivity extends Activity {
         return shape;
     }
 
-    private GradientDrawable paleCard() {
+    private GradientDrawable featureCard() {
         GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFDCE4F0, 0xFFC3D0E8});
+                new int[]{0xFF1C2B66, 0xFF062E60});
         shape.setCornerRadius(dp(22));
         return shape;
     }

@@ -23,7 +23,7 @@ final class HoldButton extends TextView {
         super(c);
         setGravity(Gravity.CENTER);
         setTextSize(17);
-        setTextColor(0xFFFFFFFF);
+        setTextColor(c.getColor(R.color.on_accent));
         setBackgroundColor(c.getColor(R.color.accent));
         fill.setColor(0x66FFFFFF);
         setClipToOutline(true);

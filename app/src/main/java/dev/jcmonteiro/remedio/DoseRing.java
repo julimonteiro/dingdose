@@ -23,8 +23,8 @@ final class DoseRing extends View {
     void show(float progress, Schedule.Mood mood) {
         this.progress = progress;
         this.mood = mood;
-        setContentDescription(mood == Schedule.Mood.HAPPY ? "Cápsula feliz"
-                : mood == Schedule.Mood.CALM ? "Cápsula tranquila" : "Cápsula brava");
+        setContentDescription(getContext().getString(mood == Schedule.Mood.HAPPY ? R.string.capsule_happy
+                : mood == Schedule.Mood.CALM ? R.string.capsule_calm : R.string.capsule_angry));
         invalidate();
     }
 

@@ -19,7 +19,7 @@ import android.os.Looper;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 
 /** One burst of noise. The alarm chain in {@link Alarms} is what makes it come back. */
 public class RingService extends Service {
@@ -94,17 +94,17 @@ public class RingService extends Service {
         // bypassDnd only sticks if policy access exists when the channel is created, hence two channels
         boolean bypass = nm.isNotificationPolicyAccessGranted();
         String id = bypass ? "alarm_dnd" : "alarm";
-        NotificationChannel channel = new NotificationChannel(id, "Hora do remédio", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel channel = new NotificationChannel(id, getString(R.string.channel), NotificationManager.IMPORTANCE_HIGH);
         channel.setSound(null, null); // the service makes the noise
         channel.setBypassDnd(bypass);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(channel);
-        String title = Alarms.pending(this) == null ? "Remédio"
-                : "TOME O REMÉDIO (" + Alarms.pending(this).format(DateTimeFormatter.ofPattern("HH'h'mm")) + ")";
+        LocalDateTime due = Alarms.pending(this);
+        String title = due == null ? "DingDose" : getString(R.string.alarm_title, Format.time(this, due));
         return new Notification.Builder(this, id)
                 .setSmallIcon(R.drawable.ic_pill)
                 .setContentTitle(title)
-                .setContentText("Abra e segure o botão para confirmar")
+                .setContentText(getString(R.string.alarm_text))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setColor(getColor(R.color.accent))
                 .setOngoing(true)

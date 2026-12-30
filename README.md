@@ -12,3 +12,4 @@ Alarme chato para as doses das 09h30 e 21h30.
 - "Forçar parada" nas configurações do Android cancela os alarmes até o app ser aberto de novo.
 - Horários em `Schedule.TIMES`. O APK é assinado com a chave de debug deste Mac.
 - O app guarda o histórico de cada dose (tomada, com o horário, ou não confirmada) e mostra as últimas 28.
+- Segue o idioma do celular: inglês por padrão, português em celulares em português.

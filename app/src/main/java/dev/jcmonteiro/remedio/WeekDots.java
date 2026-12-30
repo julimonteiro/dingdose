@@ -18,11 +18,10 @@ final class WeekDots extends View {
     WeekDots(Context c) { super(c); }
 
     void show(Context c, LocalDateTime now, LocalDateTime due) {
-        String[] week = {"seg", "ter", "qua", "qui", "sex", "sáb", "dom"};
         int taken = 0, missed = 0;
         for (int i = 0; i < 7; i++) {
             LocalDate day = now.toLocalDate().minusDays(6 - i);
-            names[i] = week[day.getDayOfWeek().getValue() - 1];
+            names[i] = Format.weekday(c, day);
             for (int j = 0; j < Schedule.TIMES.length; j++) {
                 LocalTime at = Schedule.TIMES[j];
                 LocalDateTime slot = day.atTime(at);
@@ -32,7 +31,7 @@ final class WeekDots extends View {
                 else state[i][j] = NONE;
             }
         }
-        setContentDescription("Últimos sete dias: " + taken + " doses tomadas, " + missed + " sem confirmação");
+        setContentDescription(c.getString(R.string.week_summary, taken, missed));
         invalidate();
     }
 

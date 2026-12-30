@@ -26,13 +26,11 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Laid out like a messaging app: header, feature card, segmented tabs, rows, floating bottom bar. */
 public class MainActivity extends Activity {
-    private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH'h'mm");
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -101,7 +99,7 @@ public class MainActivity extends Activity {
         LinearLayout names = column();
         names.setPadding(dp(12), 0, 0, 0);
         text(names, "DingDose", 22, R.color.ink, true);
-        text(names, "todos os dias · 09h30 e 21h30", 13, R.color.muted, false);
+        text(names, getString(R.string.tagline, Format.time(this, Schedule.TIMES[0]), Format.time(this, Schedule.TIMES[1])), 13, R.color.muted, false);
         row.addView(names);
         return row;
     }
@@ -144,7 +142,7 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setPadding(dp(4), dp(4), dp(4), dp(4));
         bar.setBackground(round(R.color.surface, 26));
-        segments = new TextView[]{chip("Todas"), chip("Tomadas"), chip("Não tomadas")};
+        segments = new TextView[]{chip(getString(R.string.all)), chip(getString(R.string.taken)), chip(getString(R.string.missed))};
         for (int i = 0; i < segments.length; i++) {
             int index = i;
             segments[i].setOnClickListener(v -> {
@@ -162,7 +160,8 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         bar.setBackground(round(R.color.surface, 40));
-        tabs = new TextView[]{navItem("Hoje", R.drawable.ic_pill), navItem("Histórico", R.drawable.ic_list)};
+        tabs = new TextView[]{navItem(getString(R.string.tab_today), R.drawable.ic_pill),
+                navItem(getString(R.string.tab_history), R.drawable.ic_list)};
         for (int i = 0; i < tabs.length; i++) {
             int index = i;
             tabs[i].setOnClickListener(v -> select(index));
@@ -213,23 +212,25 @@ public class MainActivity extends Activity {
         if (!next.isAfter(confirmed)) next = Schedule.nextSlot(next);
         setTurnScreenOn(due != null || RingService.ringing);
 
-        label.setText(due != null ? "TOME O REMÉDIO" : "Próxima dose " + day(next.toLocalDate()));
+        label.setText(due != null ? getString(R.string.take_now)
+                : getString(R.string.next_dose, Format.day(this, next.toLocalDate())));
         label.setTextColor(getColor(due != null ? R.color.card_alert : R.color.card_ink));
-        time.setText((due != null ? due : next).format(HOUR));
+        time.setText(Format.time(this, due != null ? due : next));
         long minutes = Math.abs(Duration.between(now, due != null ? due : next).toMinutes());
-        String span = minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "min" : minutes + " min";
-        countdown.setText(due != null ? "atrasada há " + span : "em " + span);
+        String span = minutes >= 60 ? getString(R.string.hours_minutes, minutes / 60, minutes % 60)
+                : getString(R.string.minutes, minutes);
+        countdown.setText(getString(due != null ? R.string.late_span : R.string.in_span, span));
 
         Schedule.Mood mood = Schedule.mood(now, confirmed, Alarms.tookAt(this, confirmed));
         ring.show(Schedule.progress(now, confirmed), mood);
         LocalDateTime missed = due == null ? null : Schedule.missed(now, confirmed);
         boolean both = missed != null && missed.isAfter(Alarms.since(this));
-        phrase.setText(both ? "A das " + missed.format(HOUR) + " ficou sem confirmação. Não dobre a dose sem orientação médica."
-                : mood == Schedule.Mood.HAPPY ? "Boa! Dose registrada."
-                : mood == Schedule.Mood.ANNOYED ? "Ei. O remédio."
-                : mood == Schedule.Mood.FURIOUS ? "SÉRIO? Toma logo." : "Fico de olho.");
+        phrase.setText(both ? getString(R.string.missed_too, Format.time(this, missed))
+                : getString(mood == Schedule.Mood.HAPPY ? R.string.mood_happy
+                : mood == Schedule.Mood.ANNOYED ? R.string.mood_annoyed
+                : mood == Schedule.Mood.FURIOUS ? R.string.mood_furious : R.string.mood_calm));
 
-        button.setText(due != null ? "Segure: já tomei" : "Segure: já tomei a próxima");
+        button.setText(due != null ? R.string.hold_due : R.string.hold_early);
         button.setVisibility(dose != null ? View.VISIBLE : View.GONE);
         badge.setVisibility(due != null ? View.VISIBLE : View.GONE);
         week.show(this, now, due);
@@ -250,7 +251,7 @@ public class MainActivity extends Activity {
         todayRows.removeAllViews();
         for (LocalTime at : Schedule.TIMES) row(todayRows, now.toLocalDate().atTime(at), now, due);
 
-        segments[2].setText(missed.isEmpty() ? "Não tomadas" : "Não tomadas " + missed.size());
+        segments[2].setText(missed.isEmpty() ? getString(R.string.missed) : getString(R.string.missed_count, missed.size()));
         for (int i = 0; i < segments.length; i++) {
             segments[i].setBackground(i == segment ? round(R.color.bg, 22) : null);
             segments[i].setTextColor(getColor(i == segment ? R.color.ink : R.color.muted));
@@ -259,7 +260,7 @@ public class MainActivity extends Activity {
         List<LocalDateTime> list = segment == 0 ? history : segment == 1 ? taken : missed;
         for (LocalDateTime slot : list) row(pastRows, slot, now, due);
         if (list.isEmpty()) {
-            TextView empty = text(pastRows, "Nada por aqui ainda", 15, R.color.muted, false);
+            TextView empty = text(pastRows, getString(R.string.empty), 15, R.color.muted, false);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(40), 0, 0);
         }
@@ -275,7 +276,7 @@ public class MainActivity extends Activity {
         row.setPadding(dp(4), dp(10), dp(4), dp(10));
         FrameLayout avatar = new FrameLayout(this);
         TextView tile = new TextView(this);
-        tile.setText(slot.getHour() + "h");
+        tile.setText(Format.hourTile(this, slot));
         tile.setTextSize(17);
         tile.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         tile.setTextColor(getColor(R.color.navy));
@@ -287,14 +288,14 @@ public class MainActivity extends Activity {
 
         LinearLayout words = column();
         words.setPadding(dp(12), 0, dp(8), 0);
-        text(words, morning ? "Dose da manhã" : "Dose da noite", 17, R.color.ink, false);
-        String status = took != null ? "✓ tomei às " + took.format(HOUR)
-                : waiting ? "aguardando você" : missed ? "✗ não confirmei"
-                : slot.isAfter(now) ? "ainda não é hora" : "sem registro";
+        text(words, getString(morning ? R.string.morning : R.string.night), 17, R.color.ink, false);
+        String status = took != null ? getString(R.string.status_taken, Format.time(this, took))
+                : getString(waiting ? R.string.status_waiting : missed ? R.string.status_missed
+                : slot.isAfter(now) ? R.string.status_later : R.string.status_none);
         text(words, status, 14, missed || waiting ? R.color.alert : R.color.muted, false);
         row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         TextView date = new TextView(this);
-        date.setText(day(slot.toLocalDate()));
+        date.setText(Format.day(this, slot.toLocalDate()));
         date.setTextSize(13);
         date.setTextColor(getColor(R.color.muted));
         row.addView(date);
@@ -308,24 +309,24 @@ public class MainActivity extends Activity {
         List<String> names = new ArrayList<>();
         List<Intent> fixes = new ArrayList<>();
         if (!nm.areNotificationsEnabled()) {
-            names.add("liberar notificações");
+            names.add(getString(R.string.need_notifications));
             fixes.add(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
         }
         if (!nm.isNotificationPolicyAccessGranted()) {
-            names.add("tocar no Não Perturbe");
+            names.add(getString(R.string.need_dnd));
             fixes.add(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
         }
         if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
-            names.add("tirar a restrição de bateria");
+            names.add(getString(R.string.need_battery));
             fixes.add(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
         }
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
-            names.add("permitir alarme em tela cheia");
+            names.add(getString(R.string.need_fullscreen));
             fixes.add(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me));
         }
         if (!getPackageManager().isAutoRevokeWhitelisted()) {
-            names.add("desligar “pausar app se não usado”");
+            names.add(getString(R.string.need_unused));
             fixes.add(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
         }
 
@@ -334,9 +335,9 @@ public class MainActivity extends Activity {
         LinearLayout card = column();
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
         card.setBackground(featureCard());
-        text(card, "O alarme pode falhar", 19, R.color.card_ink, true);
-        text(card, "Falta " + String.join(", ", names) + ".", 14, R.color.card_muted, false);
-        TextView fix = chip("Liberar agora");
+        text(card, getString(R.string.warn_title), 19, R.color.card_ink, true);
+        text(card, getString(R.string.warn_missing, String.join(", ", names)), 14, R.color.card_muted, false);
+        TextView fix = chip(getString(R.string.warn_fix));
         fix.setTextColor(getColor(R.color.on_accent));
         fix.setBackground(round(R.color.accent, 12));
         fix.setPadding(dp(20), 0, dp(20), 0);
@@ -348,12 +349,6 @@ public class MainActivity extends Activity {
     }
 
     // ---- small helpers ----
-
-    private static String day(LocalDate date) {
-        long diff = date.toEpochDay() - LocalDate.now().toEpochDay();
-        return diff == 0 ? "hoje" : diff == 1 ? "amanhã" : diff == -1 ? "ontem"
-                : date.format(DateTimeFormatter.ofPattern("dd/MM"));
-    }
 
     private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);

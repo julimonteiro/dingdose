@@ -98,4 +98,23 @@ public class ScheduleTest {
     @Test public void historyIncludesADoseTakenEarly() {
         assertEquals(java.util.Arrays.asList(PM, AM), Schedule.history(at(10, 21, 0), at(9, 21, 30), PM, 10));
     }
+
+    @Test public void moodGetsWorseTheLongerADoseWaits() {
+        LocalDateTime confirmed = at(9, 21, 30);
+        assertEquals(Schedule.Mood.ANNOYED, Schedule.mood(at(10, 9, 44), confirmed, null));
+        assertEquals(Schedule.Mood.FURIOUS, Schedule.mood(at(10, 9, 45), confirmed, null));
+    }
+
+    @Test public void moodIsHappyForHalfAnHourAfterADose() {
+        assertEquals(Schedule.Mood.HAPPY, Schedule.mood(at(10, 10, 0), AM, at(10, 9, 31)));
+        assertEquals(Schedule.Mood.CALM, Schedule.mood(at(10, 10, 2), AM, at(10, 9, 31)));
+        assertEquals(Schedule.Mood.CALM, Schedule.mood(at(10, 10, 0), AM, null));
+    }
+
+    @Test public void ringFillsFromOneDoseToTheNext() {
+        assertEquals(0.5f, Schedule.progress(at(10, 15, 30), AM), 0.001f);
+        assertEquals(1f, Schedule.progress(at(10, 9, 31), at(9, 21, 30)), 0.001f);
+        // taken early: now counting towards tomorrow morning
+        assertEquals(0f, Schedule.progress(at(10, 21, 0), PM), 0.05f);
+    }
 }

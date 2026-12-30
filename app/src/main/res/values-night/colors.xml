@@ -1,9 +1,8 @@
 <resources>
-    <color name="bg">@android:color/system_neutral1_900</color>
-    <color name="surface">@android:color/system_neutral2_800</color>
-    <color name="ink">@android:color/system_neutral1_100</color>
-    <color name="muted">@android:color/system_neutral2_300</color>
-    <color name="accent">@android:color/system_accent1_200</color>
-    <color name="on_accent">@android:color/system_accent1_800</color>
-    <color name="alert">#FFB4AB</color>
+    <color name="bg">#101E4C</color>
+    <color name="surface">#24346E</color>
+    <color name="ink">#F1F1F8</color>
+    <color name="muted">#A9B4DA</color>
+    <color name="accent">#C679C4</color>
+    <color name="alert">#FF6B74</color>
 </resources>

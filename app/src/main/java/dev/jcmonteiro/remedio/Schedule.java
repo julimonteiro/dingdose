@@ -53,6 +53,26 @@ public final class Schedule {
         return slots;
     }
 
+    enum Mood { CALM, HAPPY, ANNOYED, FURIOUS }
+
+    /** The mascot's face. {@code took} is when the latest confirmed dose was taken, or null. */
+    static Mood mood(LocalDateTime now, LocalDateTime confirmed, LocalDateTime took) {
+        LocalDateTime due = pending(now, confirmed);
+        if (due != null) return Duration.between(due, now).toMinutes() < 15 ? Mood.ANNOYED : Mood.FURIOUS;
+        boolean fresh = took != null && Duration.between(took, now).toMinutes() < 30;
+        return fresh ? Mood.HAPPY : Mood.CALM;
+    }
+
+    /** How full the ring is: 0 right after a dose, 1 when the next one is due. */
+    static float progress(LocalDateTime now, LocalDateTime confirmed) {
+        if (pending(now, confirmed) != null) return 1;
+        LocalDateTime last = lastSlot(now);
+        LocalDateTime from = confirmed.isAfter(last) ? confirmed : last;
+        float done = Duration.between(from, now).getSeconds()
+                / (float) Duration.between(from, nextSlot(from)).getSeconds();
+        return Math.max(0, Math.min(1, done));
+    }
+
     /** When the phone must ring next. */
     static LocalDateTime nextWake(LocalDateTime now, LocalDateTime confirmed) {
         LocalDateTime next = nextSlot(now);

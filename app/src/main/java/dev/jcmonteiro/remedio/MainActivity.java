@@ -20,6 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -33,7 +34,9 @@ public class MainActivity extends Activity {
             handler.postDelayed(this, 1000);
         }
     };
-    private TextView label, time, detail, test;
+    private TextView label, time, countdown, detail, test;
+    private DoseRing ring;
+    private WeekDots week;
     private HoldButton button;
     private LinearLayout checks, history;
     private String shownHistory;
@@ -45,13 +48,18 @@ public class MainActivity extends Activity {
         page.setPadding(dp(24), dp(32), dp(24), dp(24));
 
         label = text(page, 18, R.color.muted);
-        time = text(page, 72, R.color.ink);
+        ring = new DoseRing(this);
+        page.addView(ring, spaced(dp(260), 16));
+        time = text(page, 56, R.color.ink);
         time.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        detail = text(page, 16, R.color.muted);
+        countdown = text(page, 18, R.color.ink);
+        detail = text(page, 14, R.color.muted);
+        week = new WeekDots(this);
+        page.addView(week, spaced(dp(72), 20));
 
         button = new HoldButton(this);
         button.onHeld(this::held);
-        page.addView(button, spaced(dp(96), 32));
+        page.addView(button, spaced(dp(88), 20));
 
         checks = new LinearLayout(this);
         checks.setOrientation(LinearLayout.VERTICAL);
@@ -120,13 +128,26 @@ public class MainActivity extends Activity {
         }
         label.setTextColor(getColor(due != null ? R.color.alert : R.color.muted));
 
-        String info = "Todos os dias às 09h30 e 21h30";
+        LocalDateTime lastTook = Alarms.tookAt(this, confirmed);
+        Schedule.Mood mood = Schedule.mood(now, confirmed, lastTook);
+        if (RingService.ringing && RingService.testing) mood = Schedule.Mood.FURIOUS;
+        ring.show(Schedule.progress(now, confirmed), mood);
+
+        long minutes = Math.abs(Duration.between(now, due != null ? due : next).toMinutes());
+        String span = minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "min" : minutes + " min";
+        countdown.setText(due != null ? "atrasada há " + span : "em " + span);
+
+        String info = mood == Schedule.Mood.HAPPY ? "Boa! Dose registrada."
+                : mood == Schedule.Mood.ANNOYED ? "Ei. O remédio."
+                : mood == Schedule.Mood.FURIOUS ? "SÉRIO? Toma logo."
+                : "Todos os dias às 09h30 e 21h30";
         LocalDateTime missed = due == null ? null : Schedule.missed(now, confirmed);
         if (missed != null && missed.isAfter(Alarms.since(this)))
             info = "A dose das " + missed.format(HOUR) + " também ficou sem confirmação. "
                     + "Não dobre a dose sem orientação médica.";
         detail.setText(info);
         listHistory(now, confirmed, due);
+        week.show(this, now, due);
     }
 
     /** The last two weeks of doses: taken (and when), not confirmed, or still waiting. */

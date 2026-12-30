@@ -11,7 +11,6 @@ import java.time.ZoneId;
 /** Stored state and the one alarm that is always armed. */
 final class Alarms {
     static final String RING = "dev.jcmonteiro.remedio.RING";
-    static final String TEST = "test";
 
     /** Device-protected storage: readable after a reboot, before the phone is unlocked. */
     static SharedPreferences prefs(Context c) {
@@ -69,15 +68,6 @@ final class Alarms {
     static void arm(Context c, long when) {
         PendingIntent ring = PendingIntent.getBroadcast(c, 0,
                 new Intent(c, AlarmReceiver.class).setAction(RING), PendingIntent.FLAG_IMMUTABLE);
-        c.getSystemService(AlarmManager.class)
-                .setAlarmClock(new AlarmManager.AlarmClockInfo(when, open(c)), ring);
-    }
-
-    /** A separate request code, so that the test never replaces the real alarm. */
-    static void armTest(Context c, long when) {
-        PendingIntent ring = PendingIntent.getBroadcast(c, 1,
-                new Intent(c, AlarmReceiver.class).setAction(RING).putExtra(TEST, true),
-                PendingIntent.FLAG_IMMUTABLE);
         c.getSystemService(AlarmManager.class)
                 .setAlarmClock(new AlarmManager.AlarmClockInfo(when, open(c)), ring);
     }

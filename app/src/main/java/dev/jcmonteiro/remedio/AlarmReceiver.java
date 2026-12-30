@@ -13,9 +13,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             else Alarms.schedule(c);
             return;
         }
-        boolean test = intent.getBooleanExtra(Alarms.TEST, false);
-        if (!test) Alarms.schedule(c); // arm the next one first, so the chain survives anything below
-        if (test || Alarms.pending(c) != null)
-            c.startForegroundService(new Intent(c, RingService.class).putExtra(Alarms.TEST, test));
+        Alarms.schedule(c); // arm the next one first, so the chain survives anything below
+        if (Alarms.pending(c) != null) c.startForegroundService(new Intent(c, RingService.class));
     }
 }

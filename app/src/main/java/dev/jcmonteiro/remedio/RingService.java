@@ -25,17 +25,14 @@ import java.time.format.DateTimeFormatter;
 public class RingService extends Service {
     private static final int ID = 1;
     private static final long RING_MS = 60_000;
-    static boolean ringing, testing;
+    static boolean ringing;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
     private AudioFocusRequest focus;
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        boolean test = intent != null && intent.getBooleanExtra(Alarms.TEST, false);
         boolean already = ringing;
-        if (!already) testing = test;
-        else if (!test) testing = false; // a real dose takes over a running test
         Notification n = notification();
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
         else startForeground(ID, n);
@@ -51,7 +48,7 @@ public class RingService extends Service {
         getSystemService(Vibrator.class).vibrate(
                 VibrationEffect.createWaveform(new long[]{0, 800, 300, 800, 700}, 0),
                 VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM));
-        handler.postDelayed(this::stopSelf, testing ? 20_000 : RING_MS);
+        handler.postDelayed(this::stopSelf, RING_MS);
         if (inCall) return; // during a call only vibrate
 
         SharedPreferences p = Alarms.prefs(this);
@@ -102,7 +99,7 @@ public class RingService extends Service {
         channel.setBypassDnd(bypass);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(channel);
-        String title = testing || Alarms.pending(this) == null ? "Teste do alarme"
+        String title = Alarms.pending(this) == null ? "Remédio"
                 : "TOME O REMÉDIO (" + Alarms.pending(this).format(DateTimeFormatter.ofPattern("HH'h'mm")) + ")";
         return new Notification.Builder(this, id)
                 .setSmallIcon(R.drawable.ic_pill)
@@ -125,7 +122,7 @@ public class RingService extends Service {
         ringing = false;
         restore(this);
         // the reminder stays on screen between bursts until the dose is confirmed
-        stopForeground(!testing && Alarms.pending(this) != null ? STOP_FOREGROUND_DETACH : STOP_FOREGROUND_REMOVE);
+        stopForeground(Alarms.pending(this) != null ? STOP_FOREGROUND_DETACH : STOP_FOREGROUND_REMOVE);
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }

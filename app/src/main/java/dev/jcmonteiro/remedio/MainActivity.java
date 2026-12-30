@@ -19,7 +19,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,7 +33,7 @@ public class MainActivity extends Activity {
             handler.postDelayed(this, 1000);
         }
     };
-    private TextView label, time, countdown, detail, test;
+    private TextView label, time, countdown, detail;
     private DoseRing ring;
     private WeekDots week;
     private HoldButton button;
@@ -65,13 +64,6 @@ public class MainActivity extends Activity {
         checks.setOrientation(LinearLayout.VERTICAL);
         page.addView(checks, spaced(-2, 32));
 
-        test = pill("Testar alarme em 10 segundos");
-        test.setOnClickListener(v -> {
-            Alarms.armTest(this, System.currentTimeMillis() + 10_000);
-            Toast.makeText(this, "Pode fechar o app e apagar a tela", Toast.LENGTH_LONG).show();
-        });
-        page.addView(test, spaced(-2, 16));
-
         history = new LinearLayout(this);
         history.setOrientation(LinearLayout.VERTICAL);
         page.addView(history, spaced(-2, 32));
@@ -100,10 +92,9 @@ public class MainActivity extends Activity {
     }
 
     private void held() {
-        boolean onlyTest = RingService.ringing && RingService.testing;
-        if (!onlyTest) Alarms.confirm(this);
+        Alarms.confirm(this);
         stopService(new Intent(this, RingService.class));
-        if (!onlyTest) getSystemService(NotificationManager.class).cancelAll();
+        getSystemService(NotificationManager.class).cancelAll();
         refresh();
     }
 
@@ -115,22 +106,14 @@ public class MainActivity extends Activity {
         if (!next.isAfter(confirmed)) next = Schedule.nextSlot(next);
         setTurnScreenOn(due != null || RingService.ringing);
 
-        if (RingService.ringing && RingService.testing) {
-            label.setText("Teste do alarme");
-            time.setText(now.format(HOUR));
-            button.setText("Segure para parar o teste");
-            button.setVisibility(View.VISIBLE);
-        } else {
-            label.setText(due != null ? "TOME O REMÉDIO" : "Próxima dose " + day(next.toLocalDate()));
-            time.setText((due != null ? due : next).format(HOUR));
-            button.setText(due != null ? "Segure: já tomei" : "Segure: já tomei a próxima");
-            button.setVisibility(dose != null ? View.VISIBLE : View.GONE);
-        }
+        label.setText(due != null ? "TOME O REMÉDIO" : "Próxima dose " + day(next.toLocalDate()));
+        time.setText((due != null ? due : next).format(HOUR));
+        button.setText(due != null ? "Segure: já tomei" : "Segure: já tomei a próxima");
+        button.setVisibility(dose != null ? View.VISIBLE : View.GONE);
         label.setTextColor(getColor(due != null ? R.color.alert : R.color.muted));
 
         LocalDateTime lastTook = Alarms.tookAt(this, confirmed);
         Schedule.Mood mood = Schedule.mood(now, confirmed, lastTook);
-        if (RingService.ringing && RingService.testing) mood = Schedule.Mood.FURIOUS;
         ring.show(Schedule.progress(now, confirmed), mood);
 
         long minutes = Math.abs(Duration.between(now, due != null ? due : next).toMinutes());

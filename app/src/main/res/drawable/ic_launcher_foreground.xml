@@ -1,0 +1,18 @@
+<!-- Moto style: rounded outline, blue to pink to orange -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-45">
+        <path android:pathData="M42,43 H66 A11,11 0,0 1,66 65 H42 A11,11 0,0 1,42 43 Z M54,43 V65"
+            android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear" android:startX="69" android:startY="39" android:endX="39" android:endY="69">
+                    <item android:offset="0" android:color="#FF6DB3F8" />
+                    <item android:offset="0.4" android:color="#FFC679C4" />
+                    <item android:offset="0.7" android:color="#FFF26D6D" />
+                    <item android:offset="1" android:color="#FFFFA85C" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

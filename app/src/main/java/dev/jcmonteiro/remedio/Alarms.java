@@ -58,6 +58,14 @@ final class Alarms {
         schedule(c);
     }
 
+    /** Records after the fact a dose taken without telling the app; the alarm state is left alone. */
+    static void markTaken(Context c, LocalDateTime slot) {
+        SharedPreferences.Editor edit = prefs(c).edit().putString("took:" + slot, slot.toString());
+        // a dose from before the history began must show up in it too
+        if (!slot.isAfter(since(c))) edit.putString("since", Schedule.lastSlot(slot.minusMinutes(1)).toString());
+        edit.commit();
+    }
+
     static void schedule(Context c) {
         since(c);
         arm(c, Schedule.nextWake(LocalDateTime.now(), confirmed(c))

@@ -7,7 +7,7 @@ android {
         applicationId 'dev.jcmonteiro.remedio'
         minSdk 31
         targetSdk 34
-        versionCode 9
+        versionCode 11
         versionName '1.8'
     }
     lint { checkReleaseBuilds false } // lint artifacts are not in the offline cache

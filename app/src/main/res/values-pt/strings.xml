@@ -46,4 +46,6 @@
     <string name="channel">Hora do remédio</string>
     <string name="alarm_title">TOME O REMÉDIO (%1$s)</string>
     <string name="alarm_text">Abra e segure o botão para confirmar</string>
+    <string name="mark_question">Marcar a dose de %1$s às %2$s como tomada?</string>
+    <string name="mark_yes">Tomei</string>
 </resources>

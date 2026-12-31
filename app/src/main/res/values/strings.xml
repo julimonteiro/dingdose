@@ -46,4 +46,6 @@
     <string name="channel">Medicine time</string>
     <string name="alarm_title">TAKE YOUR MEDICINE (%1$s)</string>
     <string name="alarm_text">Open and hold the button to confirm</string>
+    <string name="mark_question">Mark the dose of %1$s, %2$s, as taken?</string>
+    <string name="mark_yes">I took it</string>
 </resources>

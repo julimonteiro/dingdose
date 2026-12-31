@@ -2,10 +2,13 @@ package dev.jcmonteiro.remedio;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -17,6 +20,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -299,7 +303,46 @@ public class MainActivity extends Activity {
         date.setTextSize(13);
         date.setTextColor(getColor(R.color.muted));
         row.addView(date);
+        if (took == null && !waiting && !slot.isAfter(now))
+            row.setOnClickListener(v -> askTaken(slot));
         list.addView(row);
+    }
+
+    /** The app's own card and buttons, rather than the system dialog. */
+    private void askTaken(LocalDateTime slot) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = column();
+        card.setPadding(dp(20), dp(22), dp(20), dp(20));
+        card.setBackground(round(R.color.surface, 22));
+        text(card, getString(R.string.mark_question, Format.day(this, slot.toLocalDate()), Format.time(this, slot)),
+                19, R.color.ink, true);
+
+        TextView yes = dialogButton(R.string.mark_yes, R.color.on_accent, R.color.accent);
+        yes.setOnClickListener(v -> {
+            Alarms.markTaken(this, slot);
+            shown = "";
+            refresh();
+            dialog.dismiss();
+        });
+        card.addView(yes, spaced(dp(56), 20));
+        TextView no = dialogButton(android.R.string.cancel, R.color.muted, R.color.bg);
+        no.setOnClickListener(v -> dialog.dismiss());
+        card.addView(no, spaced(dp(52), 10));
+
+        dialog.setContentView(card);
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        dialog.show();
+        dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(32), -2);
+    }
+
+    private TextView dialogButton(int label, int ink, int fill) {
+        TextView t = chip(getString(label));
+        t.setTextSize(17);
+        t.setTextColor(getColor(ink));
+        t.setBackground(round(fill, 14));
+        return t;
     }
 
     /** One banner for whatever is still missing for the alarm to be reliable. */
